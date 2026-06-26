@@ -828,7 +828,9 @@ a:hover {
     radial-gradient(circle at 15% 10%, rgba(14, 165, 164, 0.14), transparent 28%),
     radial-gradient(circle at 85% 15%, rgba(245, 158, 11, 0.15), transparent 28%),
     linear-gradient(135deg, #fbfdfd 0%, #f5fbfa 48%, #fff8eb 100%);
+  height: 100dvh;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .auth-shell {
@@ -1117,13 +1119,83 @@ a:hover {
 }
 
 @media (max-width: 860px) {
+  .gs-auth-page {
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(18px, env(safe-area-inset-bottom));
+  }
+
   .auth-shell {
     grid-template-columns: 1fr;
+    gap: 14px;
+    width: 100%;
+  }
+
+  .auth-card-elevated {
+    order: 1;
+    padding: 20px;
+    border-radius: 18px;
+    min-height: auto;
+  }
+
+  .auth-logo {
+    margin-bottom: 16px;
+  }
+
+  .auth-logo h1 {
+    font-size: 22px;
+  }
+
+  .auth-tabs {
+    margin-bottom: 14px;
   }
 
   .auth-story {
+    order: 2;
     min-height: auto;
-    padding: 28px;
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .auth-story .gs-auth-icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
+
+  .auth-kicker {
+    margin-top: 14px;
+    font-size: 11px;
+  }
+
+  .auth-story h1 {
+    font-size: 24px;
+    line-height: 1.12;
+  }
+
+  .auth-story p {
+    margin-top: 10px;
+    font-size: 13px;
+  }
+
+  .auth-trust-list {
+    margin-top: 16px;
+    gap: 8px;
+  }
+
+  .auth-trust-item {
+    align-items: flex-start;
+    font-size: 12px;
+  }
+
+  .auth-site-links {
+    margin-top: 16px;
+    gap: 8px;
+  }
+
+  .auth-site-links a {
+    padding: 8px 10px;
+    font-size: 12px;
   }
 }
 
