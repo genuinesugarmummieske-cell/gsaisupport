@@ -132,6 +132,19 @@ model PasswordResetToken {
   @@index([userId])
 }
 
+model AiPackage {
+  id          String   @id @default(uuid())
+  code        String   @unique
+  name        String
+  priceKes    Int      @default(0)
+  modelAccess String[]
+  dailyLimit  Int      @default(20)
+  features    Json     @default("[]")
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
 model SystemStatus {
   id          String   @id @default(uuid())
   version     String   @default("1.0.0")
