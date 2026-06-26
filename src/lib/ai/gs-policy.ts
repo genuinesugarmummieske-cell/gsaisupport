@@ -86,6 +86,28 @@ export function canUseGsModel(model: GsModelId, plan?: string | null, role?: str
     return normalizedPlan === 'ULTRA';
 }
 
+export function getModelDailyLimit(model: GsModelId, plan?: string | null, role?: string | null): number {
+    if (role === 'ADMIN') return 999999;
+    if (model === 'gs-5.2' || (plan || '').toUpperCase() === 'ULTRA') return 999999;
+    if (model === 'gs-5.1' || (plan || '').toUpperCase() === 'PRO') return 50;
+    if (model === 'mary-g-4.0') return 20;
+    return 10;
+}
+
+export function buildDailyLimitResponse(model: GsModelId): string {
+    const info = GS_MODELS[model];
+    return [
+        `You have reached today's ${info.label} message limit.`,
+        '',
+        'You can continue tomorrow, or unlock a GS AI package for more conversation depth and higher limits.',
+        '',
+        `GS AI Pro (${GS_AI_PAYMENT.pro}) unlocks GS 5.1 with 50 daily messages.`,
+        `GS AI Ultra (${GS_AI_PAYMENT.ultra}) unlocks GS 5.2 with unlimited premium guidance.`,
+        '',
+        `To unlock, send payment to Airtel Money / M-Pesa: **${GS_AI_PAYMENT.number}**, then send the transaction ID to [Admin Mary G](${GS_LINKS.whatsapp}).`,
+    ].join('\n');
+}
+
 export function isImageUpload(fileName?: string): boolean {
     if (!fileName) return false;
     const lower = fileName.toLowerCase();
@@ -153,7 +175,39 @@ function humanOpening(mood: ReturnType<typeof detectMood>): string {
     return '';
 }
 
-export function enrichGsResponse(response: string, model: GsModelId, options?: { userName?: string; isDocument?: boolean; userMessage?: string }): string {
+function getMaxWords(model: GsModelId): number {
+    if (model === 'owner-4.1') return 150;
+    if (model === 'mary-g-4.0') return 250;
+    if (model === 'gs-5.1') return 500;
+    return 800;
+}
+
+function truncateWords(text: string, maxWords: number): string {
+    const words = text.split(/\s+/);
+    if (words.length <= maxWords) return text;
+    return `${words.slice(0, maxWords).join(' ')}...`;
+}
+
+function tierEnhancement(text: string, model: GsModelId, options?: { userMemories?: { key: string; value: string }[]; dbKnowledge?: string; trustScore?: number }): string {
+    if (model === 'owner-4.1') {
+        return `${text}\n\nFor deeper profile coaching and safer connection strategy, GS 5.1 Pro can help more.`;
+    }
+
+    if (model === 'mary-g-4.0') {
+        return `${text}\n\nTell me your role, country, and what kind of connection you want, and I will guide you more clearly.`;
+    }
+
+    const memoryHint = options?.userMemories?.slice(0, 3).map(m => `${m.key}: ${m.value}`).join('; ');
+    const trustHint = typeof options?.trustScore === 'number' ? `\n\nAccount trust signal: ${Math.round(options.trustScore)}/100. Keep conversations respectful and consistent to build more confidence.` : '';
+
+    if (model === 'gs-5.1') {
+        return `${text}\n\n**Pro next step:** Share your age range, location, profile bio, and whether you want a sugar mummy, sugar daddy, mistress, or toyboy connection. I can then shape a specific message and profile strategy for you.${memoryHint ? `\n\nWhat I remember: ${memoryHint}` : ''}${trustHint}`;
+    }
+
+    return `${text}\n\n**Ultra strategy layer:** I can help you plan the full journey: profile positioning, first message, follow-up timing, red-flag reading, payment safety, and how to speak with Admin Mary G for approval. If you paste your profile or a conversation, I can review it like a personal dating consultant.${memoryHint ? `\n\nWhat I remember about you: ${memoryHint}` : ''}${trustHint}`;
+}
+
+export function enrichGsResponse(response: string, model: GsModelId, options?: { userName?: string; isDocument?: boolean; userMessage?: string; userMemories?: { key: string; value: string }[]; dbKnowledge?: string; trustScore?: number }): string {
     const namePrefix = options?.userName ? `${options.userName}, ` : '';
     let cleaned = response
         .replace(/genuinesugarmummies\.co\.ke(?!\])/g, `[genuinesugarmummies.co.ke](${GS_LINKS.kenya})`)
@@ -172,6 +226,9 @@ export function enrichGsResponse(response: string, model: GsModelId, options?: {
     if (shouldMentionApp && !cleaned.includes(GS_LINKS.download)) {
         cleaned += `\n\nYou can also use the Android app here: [Click to download](${GS_LINKS.download}).`;
     }
+
+    cleaned = tierEnhancement(cleaned, model, options);
+    cleaned = truncateWords(cleaned, getMaxWords(model));
 
     return `${namePrefix}${opening}${cleaned}`;
 }

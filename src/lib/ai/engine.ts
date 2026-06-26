@@ -43,6 +43,9 @@ export interface ProcessOptions {
     userName?: string;
     fileName?: string;
     history?: { role: 'user' | 'assistant'; content: string }[];
+    userMemories?: { key: string; value: string }[];
+    dbKnowledge?: string;
+    trustScore?: number;
 }
 
 // In-memory conversation store (per session)
@@ -97,7 +100,7 @@ export function processMessage(
             const entities = extractEntities(processed.normalized, processed.tokens);
             const processingTimeMs = Date.now() - startTime;
 
-            const shapedAnswer = enrichGsResponse(trainingMatch.answer, model, { userName: options.userName, userMessage: message });
+            const shapedAnswer = enrichGsResponse(trainingMatch.answer, model, { userName: options.userName, userMessage: message, userMemories: options.userMemories, dbKnowledge: options.dbKnowledge, trustScore: options.trustScore });
 
             // Store conversation
             if (conversationId) {
@@ -149,7 +152,13 @@ export function processMessage(
         entities,
         history
     );
-    const finalText = enrichGsResponse(result.text, model, { userName: options.userName, isDocument: isDocumentAnalysis, userMessage: message });
+    let generatedText = result.text;
+    if (options.dbKnowledge && confidence < 0.75 && model !== 'owner-4.1') {
+        const excerpt = options.dbKnowledge.slice(0, model === 'gs-5.2' ? 1200 : 650);
+        generatedText += `\n\nFrom Admin-added GS knowledge:\n${excerpt}`;
+    }
+
+    const finalText = enrichGsResponse(generatedText, model, { userName: options.userName, isDocument: isDocumentAnalysis, userMessage: message, userMemories: options.userMemories, dbKnowledge: options.dbKnowledge, trustScore: options.trustScore });
 
     // Step 8: Store conversation
     if (conversationId) {
@@ -184,7 +193,7 @@ function quickResponse(
     options: ProcessOptions
 ): AIResponse {
     const entities = extractEntities(processed.normalized, processed.tokens);
-    const text = enrichGsResponse(response, model, { userName: options.userName, userMessage: userMessage });
+    const text = enrichGsResponse(response, model, { userName: options.userName, userMessage: userMessage, userMemories: options.userMemories, dbKnowledge: options.dbKnowledge, trustScore: options.trustScore });
     if (conversationId) {
         storeConversation(conversationId, userMessage, text, intent, 1, entities);
     }

@@ -4,7 +4,27 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/app/api/auth/[...nextauth]/options';
 import prisma from '@/lib/prisma';
 import { processMessage } from '@/lib/ai/engine';
-import { buildUpgradeResponse, canUseGsModel, isPremiumGsModel, normalizeGsModel } from '@/lib/ai/gs-policy';
+import { buildDailyLimitResponse, buildUpgradeResponse, canUseGsModel, getModelDailyLimit, isPremiumGsModel, normalizeGsModel } from '@/lib/ai/gs-policy';
+import { analyzeMessage, calculateTrustScore } from '@/lib/ai/trust-scoring';
+import { getUserMemories } from '@/lib/ai/memory-system';
+import { searchKnowledge } from '@/lib/ai/knowledge-base';
+
+function isSameDay(a?: Date | null, b: Date = new Date()) {
+    if (!a) return false;
+    return a.getUTCFullYear() === b.getUTCFullYear() && a.getUTCMonth() === b.getUTCMonth() && a.getUTCDate() === b.getUTCDate();
+}
+
+function extractMemoryFacts(message: string) {
+    const lower = message.toLowerCase();
+    const facts: { key: string; value: string }[] = [];
+    const lookingFor = lower.match(/(?:looking for|want|need|find me|connect me with)\s+(?:a\s+)?(sugar mummy|sugar daddy|mistress|toyboy|sugar guy|sugarguy)/i);
+    if (lookingFor?.[1]) facts.push({ key: 'looking_for', value: lookingFor[1].toLowerCase() });
+    const country = lower.match(/\b(kenya|uganda|tanzania|rwanda|nigeria|ghana|south africa|united kingdom|uk|usa|united states|dubai|uae)\b/i);
+    if (country?.[1]) facts.push({ key: 'country_interest', value: country[1] });
+    const mood = lower.match(/\b(worried|confused|lonely|scared|excited|urgent|unsure)\b/i);
+    if (mood?.[1]) facts.push({ key: 'recent_mood', value: mood[1] });
+    return facts;
+}
 
 export async function POST(req: NextRequest) {
     try {
@@ -22,15 +42,48 @@ export async function POST(req: NextRequest) {
 
         let userPlan = 'FREE';
         let userRole = (session?.user as any)?.role || 'MEMBER';
-        if (session?.user && isPremiumGsModel(selectedModel)) {
+        let trustScore: number | undefined;
+        let userMemories: { key: string; value: string }[] = [];
+
+        const safety = await analyzeMessage(message);
+        if (!safety.safe) {
+            return NextResponse.json({
+                response: `I want to keep this safe and respectful. Your message triggered a safety check: ${safety.reason}. If you are dealing with payment, verification, or suspicious behavior, use Admin Mary G support instead of sending money or private details to strangers.`,
+                conversationId: conversationId || `conv_${Date.now()}`,
+                metadata: { intent: 'safety_question', confidence: 1, processingTimeMs: 0, model: selectedModel },
+            });
+        }
+
+        if (session?.user) {
             try {
                 const user = await prisma.user.findUnique({
                     where: { id: (session.user as any).id },
-                    select: { role: true, aiPlan: true, aiPlanStatus: true, aiPlanExpiresAt: true },
+                    select: { role: true, aiPlan: true, aiPlanStatus: true, aiPlanExpiresAt: true, aiUsedToday: true, aiLastUsageReset: true },
                 });
                 userRole = user?.role || userRole;
                 const planActive = !user?.aiPlanExpiresAt || user.aiPlanExpiresAt > new Date();
                 userPlan = user?.aiPlanStatus === 'ACTIVE' && planActive ? (user.aiPlan || 'FREE') : 'FREE';
+
+                const limit = getModelDailyLimit(selectedModel, userPlan, userRole);
+                const usedToday = isSameDay(user?.aiLastUsageReset) ? (user?.aiUsedToday || 0) : 0;
+                if (usedToday >= limit) {
+                    return NextResponse.json({
+                        response: buildDailyLimitResponse(selectedModel),
+                        conversationId: conversationId || `conv_${Date.now()}`,
+                        metadata: { intent: 'subscription_info', confidence: 1, processingTimeMs: 0, limitReached: true, model: selectedModel },
+                    });
+                }
+
+                await prisma.user.update({
+                    where: { id: (session.user as any).id },
+                    data: {
+                        aiUsedToday: usedToday + 1,
+                        aiLastUsageReset: new Date(),
+                    },
+                });
+
+                trustScore = await calculateTrustScore((session.user as any).id);
+                userMemories = (await getUserMemories((session.user as any).id)).slice(0, 8).map(m => ({ key: m.key, value: m.value }));
             } catch {
                 userPlan = 'FREE';
             }
@@ -92,12 +145,21 @@ export async function POST(req: NextRequest) {
             } catch { /* history is optional */ }
         }
 
+        let dbKnowledge = '';
+        try {
+            const knowledge = await searchKnowledge(message);
+            dbKnowledge = knowledge.slice(0, selectedModel === 'gs-5.2' ? 5 : 2).map(k => `${k.title}: ${k.content}`).join('\n\n');
+        } catch { /* DB knowledge is optional */ }
+
         // Process through GS AI independent engine
         const result = processMessage(fullMessage, dbConversationId || undefined, {
             model: selectedModel,
             userName: session?.user?.name || undefined,
             fileName,
             history,
+            userMemories,
+            dbKnowledge,
+            trustScore,
         });
 
         // Save messages to database
@@ -113,6 +175,18 @@ export async function POST(req: NextRequest) {
                     where: { id: dbConversationId },
                     data: { updatedAt: new Date() }
                 });
+
+                const facts = extractMemoryFacts(message);
+                for (const fact of facts) {
+                    const exists = await prisma.memory.findFirst({
+                        where: { userId: (session.user as any).id, type: 'USER', key: fact.key, value: fact.value },
+                    });
+                    if (!exists) {
+                        await prisma.memory.create({
+                            data: { userId: (session.user as any).id, type: 'USER', key: fact.key, value: fact.value },
+                        });
+                    }
+                }
             } catch (e) { /* ignore DB errors */ }
         }
 
