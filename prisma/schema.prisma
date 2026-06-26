@@ -1,0 +1,142 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String         @id @default(uuid())
+  email        String         @unique
+  name         String
+  passwordHash String
+  role         String         @default("MEMBER")
+  trustScore   Float          @default(50.0)
+  status       String         @default("ACTIVE")
+  avatarUrl    String?
+  aiPlan       String         @default("FREE")
+  aiPlanStatus String         @default("ACTIVE")
+  aiPlanExpiresAt DateTime?
+  aiDailyLimit Int            @default(20)
+  aiUsedToday  Int            @default(0)
+  aiLastUsageReset DateTime?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  conversations Conversation[]
+  messages      Message[]
+  memories      Memory[]
+  notifications Notification[]
+  fileUploads   FileUpload[]
+  passwordResetTokens PasswordResetToken[]
+  auditLogs     AuditLog[]    @relation("AuditActor")
+}
+
+model Conversation {
+  id        String    @id @default(uuid())
+  userId    String
+  title     String    @default("New Conversation")
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id])
+  messages Message[]
+}
+
+model Message {
+  id             String       @id @default(uuid())
+  conversationId String
+  userId         String?
+  role           String
+  content        String
+  timestamp      DateTime     @default(now())
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User?        @relation(fields: [userId], references: [id])
+}
+
+model Memory {
+  id        String   @id @default(uuid())
+  userId    String?
+  type      String
+  key       String
+  value     String
+  editedBy  String?
+  timestamp DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User? @relation(fields: [userId], references: [id])
+}
+
+model KnowledgeBase {
+  id         String   @id @default(uuid())
+  title      String
+  content    String
+  category   String
+  version    Int      @default(1)
+  uploadedBy String
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  actorId   String?
+  action    String
+  target    String?
+  details   String?
+  timestamp DateTime @default(now())
+
+  actor User? @relation("AuditActor", fields: [actorId], references: [id])
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  type      String
+  title     String
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model FileUpload {
+  id        String   @id @default(uuid())
+  userId    String
+  filename  String
+  mimetype  String
+  path      String
+  size      Int
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+}
+
+model PasswordResetToken {
+  id        String   @id @default(uuid())
+  userId    String
+  email     String
+  codeHash  String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([email])
+  @@index([userId])
+}
+
+model SystemStatus {
+  id          String   @id @default(uuid())
+  version     String   @default("1.0.0")
+  statusCode  String   @default("GREEN")
+  statusLabel String   @default("Stable")
+  lastChecked DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}

@@ -1,0 +1,39 @@
+{
+    "name": "GS AI",
+    "short_name": "GS AI",
+    "description": "GS AI — Sugar Dating Intelligence Platform. The world's first independent AI for sugar mummy and sugar daddy dating.",
+    "version": "23.1.0",
+    "start_url": "/",
+    "scope": "/",
+    "display": "standalone",
+    "background_color": "#212121",
+    "theme_color": "#10a37f",
+    "orientation": "portrait-primary",
+    "lang": "en",
+    "dir": "ltr",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        },
+        {
+            "src": "/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ],
+    "categories": [
+        "lifestyle",
+        "social",
+        "utilities"
+    ],
+    "screenshots": [],
+    "permissions": [
+        "notifications",
+        "geolocation"
+    ]
+}

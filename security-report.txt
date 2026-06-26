@@ -1,0 +1,90 @@
+============================================
+  GS AI SECURITY SCANNER
+  Scan Date: 2026-03-02T08:59:29.884Z
+============================================
+
+=== 1. STARTUP PROGRAMS (Auto-run on boot) ===
+⚠️ SUSPICIOUS: OneDrive    REG_SZ    "C:\Users\USER\AppData\Local\Microsoft\OneDrive\OneDrive.exe" /background
+  ✅ ProtonVPN    REG_SZ    C:\Program Files\Proton\VPN\ProtonVPN.Launcher.exe
+  ✅ Windscribe    REG_SZ    "C:\Program Files\Windscribe\Windscribe.exe" -os_restart
+  ✅ utweb    REG_SZ    "C:\Users\USER\AppData\Roaming\uTorrent Web\utweb.exe" /MINIMIZED
+  ✅ ut    REG_SZ    "C:\Users\USER\AppData\Roaming\utorrent\uTorrent.exe"  /MINIMIZED
+⚠️ SUSPICIOUS: LunaLiveWallpaper    REG_SZ    "C:\Users\USER\AppData\Local\Temp\Rar$EXa19836.34729\DesktopHut.exe" --startup
+  ✅ Adobe Acrobat Synchronizer    REG_SZ    "C:\Program Files\Adobe\Acrobat DC\Acrobat\AdobeCollabSync.exe"
+  ✅ MicrosoftEdgeAutoLaunch_28CC4C91291F97998E40A29656715B1C    REG_SZ    "C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe" --no-startup-window --win-session-start
+  ✅ SecurityHealth    REG_EXPAND_SZ    %windir%\system32\SecurityHealthSystray.exe
+  ✅ RTHDVCPL    REG_SZ    "C:\Program Files\Realtek\Audio\HDA\RtkNGUI64.exe" -s
+  ✅ RtHDVBg    REG_SZ    "C:\Program Files\Realtek\Audio\HDA\RAVBg64.exe" /MAXX5REC
+  ✅ WavesSvc    REG_SZ    "C:\Program Files\Waves\MaxxAudio\WavesSvc64.exe"
+
+=== 2. SCHEDULED TASKS (non-Microsoft) ===
+  📋 "\OneDrive Reporting Task-S-1-5-21-2094670141-3854734396-1018418447-1001","3/3/2026 7:03:09 AM","Ready"
+  📋 "\OneDrive Standalone Update Task-S-1-5-21-2094670141-3854734396-1018418447-1001","3/3/2026 8:58:00 AM","Ready"
+  📋 "\OneDrive Startup Task-S-1-5-21-2094670141-3854734396-1018418447-1001","N/A","Ready"
+  📋 "\Opera scheduled assistant Autoupdate 1743800972","3/3/2026 12:09:33 AM","Ready"
+  📋 "\Opera scheduled assistant Autoupdate 1743800972","3/3/2026 12:09:33 AM","Ready"
+  📋 "\Opera scheduled Autoupdate 1743800965","3/3/2026 12:09:33 AM","Ready"
+  📋 "\Opera scheduled Autoupdate 1743800965","3/3/2026 12:09:33 AM","Ready"
+
+=== 3. SUSPICIOUS FILES IN TEMP FOLDERS ===
+  ✅ C:\Users\USER\AppData\Local\Temp — No suspicious executables
+  ✅ C:\Users\USER\AppData\Local\Temp — No suspicious executables
+
+=== 4. RECENT DOWNLOADS (last 48 hours) ===
+     app-release (3).apk (7922KB)
+  ⚠️ genuine-sugar-mummies-bot-main.zip (2471KB)
+
+=== 5. RECYCLE BIN CONTENTS ===
+  🔴 RECYCLE BIN: $IZ3MCE8.exe
+  🔴 RECYCLE BIN: $RZ3MCE8.exe
+  Total items in recycle bin: 173
+
+=== 6. BROWSER EXTENSIONS ===
+  Chrome extensions: 3
+  ⚠️ Windscribe - Free Proxy and Ad Blocker — has broad permissions: activeTab, contextMenus, declarativeNetRequestWithHostAccess, privacy, proxy, notifications, scripting, storage, tabs, webRequest, webRequestAuthProvider, management, alarms, offscreen, unlimitedStorage
+  Edge extensions: 8
+  ⚠️ РуТрекер - официальный плагин (доступ и пр.) — has broad permissions: contextMenus, proxy, storage, tabs
+  ⚠️ __MSG_extName__ — has broad permissions: tabs, notifications, storage, unlimitedStorage, declarativeNetRequest, scripting, sidePanel, webRequest
+  ⚠️ AIPRM for ChatGPT — has broad permissions: activeTab, contextMenus, declarativeNetRequestWithHostAccess, scripting, webRequest
+
+=== 7. NETWORK & VPN CHECK ===
+  Active external connections: 41
+  ⚠️ Unusual port connection: TCP    192.168.8.129:50468    108.177.15.188:5228    ESTABLISHED     4852
+  ⚠️ Unusual port connection: TCP    192.168.8.129:51020    74.125.71.188:5228     ESTABLISHED     8824
+  ⚠️ Unusual port connection: TCP    192.168.8.129:51958    64.233.167.188:5228    ESTABLISHED     4852
+  ⚠️ Unusual port connection: TCP    192.168.8.129:52832    64.233.167.188:5228    ESTABLISHED     4852
+  ⚠️ Unusual port connection: TCP    192.168.8.129:52847    57.144.139.32:5222     ESTABLISHED     4852
+  ⚠️ Unusual port connection: TCP    192.168.8.129:54478    74.125.206.188:5228    ESTABLISHED     4852
+  ⚠️ Unusual port connection: TCP    192.168.8.129:54747    102.218.215.28:2096    ESTABLISHED     4852
+
+=== 8. URBAN VPN CHECK ===
+  ⚠️ WARNING: Urban VPN was detected in your browser tabs earlier.
+  Urban VPN is a FREE VPN known for:
+    - Collecting and selling user data
+    - Injecting ads and tracking cookies
+    - Potentially exposing your IP and email to third parties
+  🔴 RECOMMENDATION: UNINSTALL Urban VPN immediately!
+
+============================================
+  SCAN COMPLETE — SUMMARY
+============================================
+
+🔴 CRITICAL FINDING: Urban VPN
+  Your Urban VPN extension likely exposed your email
+  to data brokers and spam networks. THIS is the most
+  probable cause of the 100K email flood attack.
+
+📧 ABOUT THE 100K EMAILS:
+  This is called an "Email Bombing Attack".
+  Attackers sign your email up to thousands of
+  newsletters and services simultaneously.
+  It is NOT necessarily from malware ON your computer.
+  It is triggered by someone having your email address.
+
+🛡️ IMMEDIATE ACTIONS:
+  1. UNINSTALL Urban VPN from all browsers
+  2. Change your email password immediately
+  3. Enable 2-Factor Authentication on all accounts
+  4. Run Windows Defender full scan
+  5. Create an email filter to mass-delete spam
+  6. Check haveibeenpwned.com for data breaches

@@ -1,0 +1,8 @@
+{
+    "buildCommand": "npx prisma generate && npx prisma db push --skip-generate && node prisma/seed-admin.js && next build",
+    "framework": "nextjs",
+    "installCommand": "npm install",
+    "env": {
+        "NODE_OPTIONS": "--max-old-space-size=8192"
+    }
+}
