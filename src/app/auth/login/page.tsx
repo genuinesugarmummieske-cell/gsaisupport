@@ -124,7 +124,7 @@ export default function LoginPage() {
         <div className="auth-page gs-auth-page">
             <div className="auth-shell">
                 <section className="auth-story">
-                    <div className="gs-ai-logo">GS</div>
+                    <img className="gs-auth-icon" src="/icon-512.png" alt="GS AI" />
                     <p className="auth-kicker">Genuine Sugar Mummies AI</p>
                     <h1>Official support intelligence for Admin Mary G.</h1>
                     <p>
@@ -148,7 +148,7 @@ export default function LoginPage() {
 
                 <section className="auth-card auth-card-elevated">
                     <div className="auth-logo">
-                        <div className="gs-ai-logo small">GS</div>
+                        <img className="gs-auth-icon small" src="/icon-512.png" alt="GS AI" />
                         <h1>{title}</h1>
                         <p>{subtitle}</p>
                     </div>

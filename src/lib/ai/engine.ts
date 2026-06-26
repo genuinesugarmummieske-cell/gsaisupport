@@ -97,7 +97,7 @@ export function processMessage(
             const entities = extractEntities(processed.normalized, processed.tokens);
             const processingTimeMs = Date.now() - startTime;
 
-            const shapedAnswer = enrichGsResponse(trainingMatch.answer, model, { userName: options.userName });
+            const shapedAnswer = enrichGsResponse(trainingMatch.answer, model, { userName: options.userName, userMessage: message });
 
             // Store conversation
             if (conversationId) {
@@ -149,7 +149,7 @@ export function processMessage(
         entities,
         history
     );
-    const finalText = enrichGsResponse(result.text, model, { userName: options.userName, isDocument: isDocumentAnalysis });
+    const finalText = enrichGsResponse(result.text, model, { userName: options.userName, isDocument: isDocumentAnalysis, userMessage: message });
 
     // Step 8: Store conversation
     if (conversationId) {
@@ -184,7 +184,7 @@ function quickResponse(
     options: ProcessOptions
 ): AIResponse {
     const entities = extractEntities(processed.normalized, processed.tokens);
-    const text = enrichGsResponse(response, model, { userName: options.userName });
+    const text = enrichGsResponse(response, model, { userName: options.userName, userMessage: userMessage });
     if (conversationId) {
         storeConversation(conversationId, userMessage, text, intent, 1, entities);
     }

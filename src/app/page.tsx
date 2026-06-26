@@ -35,6 +35,33 @@ const AI_MODELS: AIModel[] = [
     { id: 'gs-5.2', name: 'GS 5.2', description: 'Most powerful — premium reasoning & tools', free: false, badge: 'ULTRA' },
 ];
 
+const AI_PACKAGES = [
+    {
+        code: 'PRO',
+        name: 'GS AI Pro',
+        price: 'KSH 650',
+        model: 'GS 5.1',
+        unlocks: ['Profile coaching', 'Scam review guidance', 'Connection planning', 'Longer saved conversations'],
+    },
+    {
+        code: 'ULTRA',
+        name: 'GS AI Ultra',
+        price: 'KSH 1,200',
+        model: 'GS 5.2',
+        unlocks: ['Premium reasoning', 'Priority support routing', 'Detailed dating strategy', 'Advanced safety planning'],
+    },
+    {
+        code: 'VIP',
+        name: 'International VIP',
+        price: 'KSH 3,500',
+        model: 'GS 5.2 + Admin support',
+        unlocks: ['International guidance', 'Admin Mary G priority review', 'Premium connection planning', 'High-detail coaching'],
+    },
+];
+
+const PAYMENT_NUMBER = '0738871048';
+const THINKING_STEPS = ['Reading your message...', 'Checking GS dating knowledge...', 'Thinking through the safest answer...', 'Preparing a helpful reply...'];
+
 export default function ChatPage() {
     const { data: session, status } = useSession();
     const router = useRouter();
@@ -55,6 +82,7 @@ export default function ChatPage() {
     const [showModelPicker, setShowModelPicker] = useState(false);
     const [showUpgradeModal, setShowUpgradeModal] = useState(false);
     const [upgradeModel, setUpgradeModel] = useState<AIModel | null>(null);
+    const [thinkingText, setThinkingText] = useState(THINKING_STEPS[0]);
 
     useEffect(() => {
         if (status === 'unauthenticated') router.push('/auth/login');
@@ -82,6 +110,16 @@ export default function ChatPage() {
         messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }, [messages, streamingText]);
 
+    useEffect(() => {
+        if (!isStreaming || streamingText) return;
+        let index = 0;
+        const id = window.setInterval(() => {
+            index = (index + 1) % THINKING_STEPS.length;
+            setThinkingText(THINKING_STEPS[index]);
+        }, 900);
+        return () => window.clearInterval(id);
+    }, [isStreaming, streamingText]);
+
     // Auto-resize textarea
     const handleInputChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
         setInput(e.target.value);
@@ -93,21 +131,22 @@ export default function ChatPage() {
     const streamText = useCallback(async (fullText: string) => {
         setIsStreaming(true);
         setStreamingText('');
-        const words = fullText.split(' ');
-        for (let i = 0; i < words.length; i++) {
-            await new Promise(r => setTimeout(r, 15 + Math.random() * 20));
-            setStreamingText(prev => prev + (i > 0 ? ' ' : '') + words[i]);
+        const chunks = fullText.match(/.{1,18}(\s|$)/g) || [fullText];
+        for (let i = 0; i < chunks.length; i++) {
+            await new Promise(r => setTimeout(r, 28 + Math.random() * 34));
+            setStreamingText(prev => prev + chunks[i]);
         }
         setIsStreaming(false);
         setStreamingText('');
         return fullText;
     }, []);
 
-    const sendMessage = async () => {
-        if (!input.trim() && !uploadedFile) return;
+    const sendMessage = async (overrideInput?: string) => {
+        const messageText = typeof overrideInput === 'string' ? overrideInput : input;
+        if (!messageText.trim() && !uploadedFile) return;
         if (isStreaming) return;
 
-        const displayContent = uploadedFile ? `Attachment: ${uploadedFile.name}\n${input}` : input;
+        const displayContent = uploadedFile ? `Attachment: ${uploadedFile.name}\n${messageText}` : messageText;
         const userMsg: Message = {
             id: Date.now().toString(),
             role: 'user',
@@ -117,13 +156,16 @@ export default function ChatPage() {
 
         const newMessages = [...messages, userMsg];
         setMessages(newMessages);
-        const currentInput = input;
+        const currentInput = messageText;
         const currentFileContent = fileContent;
         const currentFileName = uploadedFile?.name || '';
         setInput('');
         setUploadedFile(null);
         setFileContent('');
         if (inputRef.current) inputRef.current.style.height = 'auto';
+        setIsStreaming(true);
+        setStreamingText('');
+        setThinkingText(THINKING_STEPS[0]);
 
         try {
             const res = await fetch('/api/chat', {
@@ -191,6 +233,7 @@ export default function ChatPage() {
         setActiveConv(null);
         setMessages([]);
         setStreamingText('');
+        setThinkingText(THINKING_STEPS[0]);
         setSidebarOpen(false);
     };
 
@@ -231,6 +274,10 @@ export default function ChatPage() {
         setTimeout(() => setCopiedId(null), 2000);
     };
 
+    const formatMessageTime = (date: Date) => {
+        return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    };
+
     const regenerate = async () => {
         if (messages.length < 2) return;
         const lastUserMsg = [...messages].reverse().find(m => m.role === 'user');
@@ -269,6 +316,8 @@ export default function ChatPage() {
         'Which package should I choose?',
         'Contact Admin Mary G urgently',
         'Improve my dating profile bio',
+        'I feel unsure, guide me kindly',
+        'Explain sugar daddy vs sugar mummy safely',
     ];
 
     if (status === 'loading') return <div className="auth-page"><p>Loading...</p></div>;
@@ -288,7 +337,7 @@ export default function ChatPage() {
             <aside className={`sidebar ${sidebarOpen ? 'open' : ''}`}>
                 <div className="sidebar-header">
                     <div className="sidebar-logo">
-                        <span className="gs-mini-logo">GS</span>
+                        <img className="gs-icon-img small" src="/icon-512.png" alt="GS AI" />
                         GS AI
                     </div>
                 </div>
@@ -422,31 +471,37 @@ export default function ChatPage() {
 
                 {/* Upgrade Modal */}
                 {showUpgradeModal && upgradeModel && (
-                    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200 }} onClick={() => setShowUpgradeModal(false)}>
-                        <div style={{ background: 'var(--bg-sidebar)', borderRadius: 'var(--radius-md)', padding: '32px', maxWidth: '420px', width: '90%', boxShadow: '0 16px 48px rgba(0,0,0,0.3)' }} onClick={e => e.stopPropagation()}>
+                    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 200, padding: '16px' }} onClick={() => setShowUpgradeModal(false)}>
+                        <div style={{ background: 'var(--bg-sidebar)', borderRadius: 'var(--radius-md)', padding: '28px', maxWidth: '560px', width: '100%', maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 16px 48px rgba(0,0,0,0.3)' }} onClick={e => e.stopPropagation()}>
                             <div style={{ textAlign: 'center', marginBottom: '24px' }}>
-                                <div style={{ fontSize: '48px', marginBottom: '16px' }}>
-                                    <svg viewBox="0 0 24 24" fill="none" stroke="var(--green)" strokeWidth="1.5" style={{ width: '48px', height: '48px' }}><rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0110 0v4" /></svg>
-                                </div>
+                                <img className="gs-icon-img modal" src="/icon-512.png" alt="GS AI" />
                                 <h2 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', marginBottom: '8px' }}>Unlock {upgradeModel.name}</h2>
                                 <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6 }}>
-                                    This model is controlled by Admin Mary G packages. Pay through the official website,
-                                    then admin can activate the model for your saved account.
+                                    Choose a GS AI package, send payment, then send your transaction ID to Admin Mary G.
+                                    Once approved, your account unlocks the premium model automatically.
                                 </p>
                             </div>
-                            <div style={{ background: 'var(--bg-input)', borderRadius: 'var(--radius-sm)', padding: '16px', marginBottom: '24px' }}>
-                                <div style={{ fontSize: '14px', fontWeight: 600, marginBottom: '8px', color: 'var(--text-primary)' }}>What you get with {upgradeModel.badge}:</div>
-                                <ul style={{ fontSize: '13px', color: 'var(--text-secondary)', paddingLeft: '16px', margin: 0 }}>
-                                    <li style={{ margin: '4px 0' }}>Deeper connection planning</li>
-                                    <li style={{ margin: '4px 0' }}>Profile and first-message coaching</li>
-                                    <li style={{ margin: '4px 0' }}>Scam review and safety strategy</li>
-                                    <li style={{ margin: '4px 0' }}>Saved conversation guidance</li>
-                                    <li style={{ margin: '4px 0' }}>Official GS links and app download support</li>
-                                </ul>
+                            <div className="pricing-stack">
+                                {AI_PACKAGES.map(pkg => (
+                                    <div className={`pricing-option ${upgradeModel.badge === pkg.code ? 'selected' : ''}`} key={pkg.code}>
+                                        <div>
+                                            <strong>{pkg.name}</strong>
+                                            <span>{pkg.model}</span>
+                                        </div>
+                                        <b>{pkg.price}</b>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="payment-instructions">
+                                <div><strong>How to unlock GS AI premium:</strong></div>
+                                <p>1. Send payment to <strong>Airtel Money / M-Pesa: {PAYMENT_NUMBER}</strong>.</p>
+                                <p>2. Use your GS AI account email as the payment note.</p>
+                                <p>3. Send the transaction ID to Admin Mary G for approval.</p>
+                                <p>4. Return here and select your premium model again.</p>
                             </div>
                             <div style={{ display: 'flex', gap: '12px' }}>
                                 <button onClick={() => setShowUpgradeModal(false)} style={{ flex: 1, padding: '12px', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-sm)', background: 'none', color: 'var(--text-primary)', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>Maybe later</button>
-                                <button onClick={() => { window.open('https://genuinesugarmummies.co.ke/pricing', '_blank'); setShowUpgradeModal(false); }} style={{ flex: 1, padding: '12px', border: 'none', borderRadius: 'var(--radius-sm)', background: 'var(--green)', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>View Packages</button>
+                                <button onClick={() => { window.open('https://wa.me/254738871048?text=Hello%20Admin%20Mary%20G%2C%20I%20want%20to%20unlock%20GS%20AI%20premium.%20My%20email%20is%20' + encodeURIComponent(session.user?.email || ''), '_blank'); }} style={{ flex: 1, padding: '12px', border: 'none', borderRadius: 'var(--radius-sm)', background: 'var(--green)', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: 'pointer' }}>Send Transaction</button>
                             </div>
                         </div>
                     </div>
@@ -457,9 +512,9 @@ export default function ChatPage() {
                     <div className="messages-inner">
                         {messages.length === 0 && !isStreaming ? (
                             <div className="welcome-screen">
-                                <div className="welcome-mark">GS</div>
+                                <img className="welcome-icon-img" src="/icon-512.png" alt="GS AI" />
                                 <h1 className="welcome-title">How can GS AI help today?</h1>
-                                <p className="welcome-subtitle">Ask about safe connections, Admin Mary G support, official GS websites, packages, profile advice, or the dating app download.</p>
+                                <p className="welcome-subtitle">I remember saved conversations, read mood and intention, and stay focused on sugar mummy, sugar daddy, mistress, toyboy, safety, packages, and Admin Mary G support.</p>
                                 <div className="suggestion-grid">
                                     {suggestions.map((s, i) => (
                                         <button
@@ -467,7 +522,7 @@ export default function ChatPage() {
                                             className="suggestion-chip"
                                             onClick={() => {
                                                 setInput(s);
-                                                setTimeout(() => sendMessage(), 100);
+                                                setTimeout(() => sendMessage(s), 60);
                                             }}
                                         >
                                             {s}
@@ -481,11 +536,12 @@ export default function ChatPage() {
                                     <div key={msg.id} className={`message-row ${msg.role}`}>
                                         {msg.role === 'assistant' && (
                                             <div className="message-avatar ai">
-                                                GS
+                                                <img src="/icon-512.png" alt="GS AI" />
                                             </div>
                                         )}
                                         <div className={`message-content ${msg.role === 'user' ? 'user-content' : 'ai-content'}`}>
                                             <div dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.content) }} />
+                                            <div className={`message-time ${msg.role}`}>{formatMessageTime(msg.timestamp)}</div>
                                             {msg.role === 'assistant' && (
                                                 <div className="message-actions">
                                                     <button className="msg-action-btn" onClick={() => copyMessage(msg.content, msg.id)} title="Copy">
@@ -513,7 +569,7 @@ export default function ChatPage() {
                                 {isStreaming && streamingText && (
                                     <div className="message-row assistant">
                                         <div className="message-avatar ai">
-                                            GS
+                                            <img src="/icon-512.png" alt="GS AI" />
                                         </div>
                                         <div className="message-content ai-content">
                                             <div dangerouslySetInnerHTML={{ __html: renderMarkdown(streamingText) }} />
@@ -526,9 +582,10 @@ export default function ChatPage() {
                                 {isStreaming && !streamingText && (
                                     <div className="message-row assistant">
                                         <div className="message-avatar ai">
-                                            GS
+                                            <img src="/icon-512.png" alt="GS AI" />
                                         </div>
                                         <div className="typing-indicator">
+                                            <span className="thinking-label">{thinkingText}</span>
                                             <div className="typing-dots">
                                                 <span /><span /><span />
                                             </div>
@@ -597,7 +654,7 @@ export default function ChatPage() {
                             />
                             <button
                                 className="send-btn"
-                                onClick={sendMessage}
+                                onClick={() => sendMessage()}
                                 disabled={(!input.trim() && !uploadedFile) || isStreaming}
                             >
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="22" y1="2" x2="11" y2="13" /><polygon points="22,2 15,22 11,13 2,9 22,2" /></svg>

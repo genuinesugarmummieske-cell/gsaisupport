@@ -1319,6 +1319,104 @@ Stay safe and genuine in your journey. Admin Mary G and the GS AI team are alway
 ];
 
 // ============================================================
+// CATEGORY 19: ADVANCED GS AI COACHING AND MOOD-AWARE HELP
+// ============================================================
+const advancedGsCoaching: TrainingPair[] = [
+    {
+        intent: 'emotional_support',
+        keywords: ['unsure', 'worried', 'scared', 'confused', 'lonely', 'rejected', 'nervous'],
+        questions: [
+            'I feel unsure, guide me kindly',
+            'I am scared of being scammed',
+            'I feel lonely and need guidance',
+            'I am confused about sugar dating',
+            'I do not know where to start',
+            'What should I do if I am nervous?',
+        ],
+        answer: `I understand. Sugar dating can feel exciting and confusing at the same time, so the safest move is to slow down and use a trusted path.
+
+Here is a calm way to start:
+1. Decide what you are looking for: sugar mummy, sugar daddy, mistress, or toyboy connection.
+2. Keep your profile honest, respectful, and clear.
+3. Avoid anyone asking for large money, private photos, or secrecy too early.
+4. Use Admin Mary G support for verification, payment questions, and real connection guidance.
+5. Keep your first meeting public and never ignore red flags.
+
+You do not need to rush. Tell me what you are looking for and your country or city, and I will guide you step by step.`,
+    },
+    {
+        intent: 'sugar_dating_explain',
+        keywords: ['sugar', 'mummy', 'daddy', 'mistress', 'toyboy', 'difference', 'explain'],
+        questions: [
+            'Explain sugar daddy vs sugar mummy safely',
+            'What is the difference between sugar mummy and sugar daddy?',
+            'What is a mistress in sugar dating?',
+            'What is a toyboy?',
+            'Who should I choose in sugar dating?',
+        ],
+        answer: `Here is the simple, safe explanation:
+
+- A sugar mummy is usually a mature woman looking for companionship, attention, respect, and sometimes a younger man or toyboy.
+- A sugar daddy is usually a mature man looking for a young lady, mistress, or companion.
+- A mistress is usually a young lady looking for a sugar daddy or generous man.
+- A toyboy or sugar guy is usually a younger man looking for a sugar mummy.
+
+The healthy version is based on consent, honesty, adult-only participation, clear expectations, and safety. Avoid anyone who pressures you, asks for illegal activity, or tries to move too fast without verification.
+
+If you tell me your gender, role, age range, and country, I can suggest the safest route for your situation.`,
+    },
+    {
+        intent: 'profile_help',
+        keywords: ['bio', 'profile', 'message', 'attract', 'reply', 'conversation'],
+        questions: [
+            'Help me write a sugar dating bio',
+            'How do I attract a sugar mummy?',
+            'How do I attract a sugar daddy?',
+            'Help me start a conversation',
+            'What should I say first?',
+        ],
+        answer: `A strong GS profile should feel real, calm, and confident.
+
+Use this structure:
+1. Who you are: your age range, country/city, and personality.
+2. What you want: sugar mummy, sugar daddy, mistress, or toyboy connection.
+3. Your qualities: respectful, discreet, consistent, honest, clean, serious.
+4. Your boundary: you prefer verified and safe connections only.
+
+Example first message:
+"Hi, I saw your profile and liked your confidence. I am respectful, serious, and looking for a genuine connection. I would like to know what kind of arrangement or companionship you prefer."
+
+Keep it polite and human. Do not beg, rush, or sound desperate. Confidence plus respect usually works better.`,
+    },
+    {
+        intent: 'subscription_info',
+        keywords: ['unlock', 'premium', 'model', 'gs 5.1', 'gs 5.2', 'package', 'pay'],
+        questions: [
+            'How do I unlock GS AI premium?',
+            'How do I pay for GS 5.1?',
+            'How do I unlock GS 5.2?',
+            'What are the GS AI packages?',
+            'I want premium AI model',
+        ],
+        answer: `GS AI premium unlocks are handled inside the app through Admin Mary G approval.
+
+Packages:
+- GS AI Pro: KSH 650, unlocks GS 5.1
+- GS AI Ultra: KSH 1,200, unlocks GS 5.2
+- International VIP: KSH 3,500, unlocks GS 5.2 plus priority Admin Mary G support
+
+How to unlock:
+1. Send payment to Airtel Money / M-Pesa: 0738871048
+2. Use your GS AI account email as the payment note
+3. Send the transaction ID to Admin Mary G
+4. Admin approves your package from the control panel
+5. Return to the app and select your premium model
+
+After approval, you should not be redirected again for features included in your active package.`,
+    },
+];
+
+// ============================================================
 // EXPORT ALL TRAINING DATA
 // ============================================================
 export const TRAINING_DATA: TrainingPair[] = [
@@ -1340,6 +1438,7 @@ export const TRAINING_DATA: TrainingPair[] = [
     ...privacyQuestions,
     ...specificTypeQuestions,
     ...farewellQuestions,
+    ...advancedGsCoaching,
 ];
 
 // Generate question count
@@ -1349,7 +1448,7 @@ export function getTrainingStats() {
     for (const pair of TRAINING_DATA) {
         totalQuestions += pair.questions.length;
     }
-    return { totalPairs, totalQuestions, categories: 18 };
+    return { totalPairs, totalQuestions, categories: 19 };
 }
 
 // Find best matching answer for a given input

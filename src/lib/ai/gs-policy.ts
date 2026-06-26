@@ -41,13 +41,22 @@ export const GS_LINKS = {
     telegram: 'https://t.me/GSADMINMARYGAGENCY',
 };
 
+export const GS_AI_PAYMENT = {
+    number: '0738871048',
+    pro: 'KSH 650',
+    ultra: 'KSH 1,200',
+    vip: 'KSH 3,500',
+};
+
 const GS_TOPIC_KEYWORDS = [
-    'sugar', 'mummy', 'mummies', 'mommy', 'daddy', 'daddies', 'mistress', 'toyboy', 'sugarboy',
+    'sugar', 'mummy', 'mummies', 'mommy', 'mum', 'mature lady', 'daddy', 'daddies', 'mistress',
+    'toyboy', 'sugarboy', 'sugar guy', 'sugarguy', 'sugar baby', 'arrangement', 'allowance',
     'dating', 'date', 'relationship', 'match', 'matches', 'profile', 'bio', 'photo', 'picture',
     'connection', 'connect', 'kenya', 'uganda', 'tanzania', 'rwanda', 'east africa', 'uk', 'usa',
     'mary', 'admin', 'genuine', 'gs', 'website', 'app', 'download', 'telegram', 'whatsapp',
     'payment', 'fee', 'package', 'premium', 'subscription', 'verify', 'verification', 'scam',
-    'safe', 'safety', 'login', 'register', 'account', 'password', 'support', 'contact',
+    'safe', 'safety', 'login', 'register', 'account', 'password', 'support', 'contact', 'message',
+    'conversation', 'chat', 'time', 'today', 'now', 'urgent', 'worried', 'confused', 'lonely',
     'hello', 'hi', 'hey', 'good morning', 'good afternoon', 'good evening', 'how are you',
     'thanks', 'thank', 'help',
 ];
@@ -113,17 +122,38 @@ export function buildImageDisclaimerResponse(): string {
 export function buildUpgradeResponse(model: GsModelId): string {
     const info = GS_MODELS[model];
     return [
-        `The ${info.label} model is a ${info.tier} feature.`,
+        `${info.label} is a ${info.tier} model. It can be unlocked inside GS AI after Admin Mary G approves your package.`,
         '',
-        'Upgrade through the official GS pricing page, then Admin Mary G can activate your AI package from the control panel. Once approved, the premium model unlocks for your account.',
+        '**GS AI packages**',
+        `- GS AI Pro: ${GS_AI_PAYMENT.pro} - unlocks GS 5.1`,
+        `- GS AI Ultra: ${GS_AI_PAYMENT.ultra} - unlocks GS 5.2`,
+        `- International VIP: ${GS_AI_PAYMENT.vip} - GS 5.2 plus priority Admin Mary G support`,
         '',
-        `Upgrade here: [GS packages and pricing](${GS_LINKS.pricing})`,
-        `Need help now: [WhatsApp Admin Mary G](${GS_LINKS.whatsapp})`,
+        `Send payment to Airtel Money / M-Pesa: **${GS_AI_PAYMENT.number}**.`,
+        'Use your GS AI account email as the payment note, then send the transaction ID to Admin Mary G for approval.',
+        '',
+        `Send transaction ID: [WhatsApp Admin Mary G](${GS_LINKS.whatsapp})`,
     ].join('\n');
 }
 
-export function enrichGsResponse(response: string, model: GsModelId, options?: { userName?: string; isDocument?: boolean }): string {
-    const modelInfo = GS_MODELS[model];
+function detectMood(message?: string): 'worried' | 'thankful' | 'urgent' | 'confused' | 'neutral' {
+    const lower = (message || '').toLowerCase();
+    if (/(urgent|now|quick|asap|immediately|please help)/.test(lower)) return 'urgent';
+    if (/(confused|don't understand|dont understand|how|what should i do|explain)/.test(lower)) return 'confused';
+    if (/(scared|worried|afraid|nervous|unsure|sad|lonely|heartbroken|rejected)/.test(lower)) return 'worried';
+    if (/(thanks|thank you|appreciate|bless)/.test(lower)) return 'thankful';
+    return 'neutral';
+}
+
+function humanOpening(mood: ReturnType<typeof detectMood>): string {
+    if (mood === 'worried') return 'I hear you. Let us slow it down and keep this safe. ';
+    if (mood === 'urgent') return 'I understand this feels urgent. Here is the clearest safe path. ';
+    if (mood === 'confused') return 'No problem, I will make it simple. ';
+    if (mood === 'thankful') return 'You are welcome. I am glad to help. ';
+    return '';
+}
+
+export function enrichGsResponse(response: string, model: GsModelId, options?: { userName?: string; isDocument?: boolean; userMessage?: string }): string {
     const namePrefix = options?.userName ? `${options.userName}, ` : '';
     let cleaned = response
         .replace(/genuinesugarmummies\.co\.ke(?!\])/g, `[genuinesugarmummies.co.ke](${GS_LINKS.kenya})`)
@@ -136,13 +166,14 @@ export function enrichGsResponse(response: string, model: GsModelId, options?: {
         cleaned += `\n\nFor official help, use [Admin Mary G support](${GS_LINKS.contact}) or [WhatsApp](${GS_LINKS.whatsapp}).`;
     }
 
-    const footer = [
-        '',
-        `Model: ${modelInfo.label}. I stay focused on GS dating support, official website guidance, scam safety, and Admin Mary G service.`,
-        `Download the GS dating app: [Click to download](${GS_LINKS.download}).`,
-    ].join('\n');
+    const mood = detectMood(options?.userMessage);
+    const opening = humanOpening(mood);
+    const shouldMentionApp = /(download|app|install|apk)/i.test(options?.userMessage || cleaned);
+    if (shouldMentionApp && !cleaned.includes(GS_LINKS.download)) {
+        cleaned += `\n\nYou can also use the Android app here: [Click to download](${GS_LINKS.download}).`;
+    }
 
-    return `${namePrefix}${cleaned}${footer}`;
+    return `${namePrefix}${opening}${cleaned}`;
 }
 
 export function buildWelcomeKnowledge(): string {
